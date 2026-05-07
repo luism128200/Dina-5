@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tierra Cero - Examen EXANI-II</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & Babel -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap');
+
+        body { 
+            font-family: 'Space Mono', monospace; 
+            background-color: #020617; 
+            color: #4ade80; 
+            margin: 0; 
+            min-height: 100vh; 
+            overflow-x: hidden; 
+            user-select: none;
+        }
+
+        .font-orbitron { font-family: 'Orbitron', sans-serif; }
+
+        /* Fondo Radiactivo / Apocalíptico */
+        .toxic-bg {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background-image: 
+                radial-gradient(circle at 20% 30%, rgba(34, 197, 94, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 80% 70%, rgba(234, 179, 8, 0.05) 0%, transparent 40%),
+                linear-gradient(rgba(2, 6, 23, 0.95), rgba(2, 6, 23, 0.98));
+            z-index: 0; pointer-events: none;
+        }
+
+        .crt-scan {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%);
+            background-size: 100% 4px;
+            z-index: 100; pointer-events: none; opacity: 0.4;
+        }
+
+        /* Partículas flotantes tóxicas */
+        .toxic-particles {
+            position: fixed; top: 0; left: 0; width: 200vw; height: 200vh;
+            background-image: radial-gradient(circle, #4ade80 1px, transparent 2px);
+            background-size: 150px 150px;
+            opacity: 0.15;
+            animation: drift 40s linear infinite;
+            z-index: 0; pointer-events: none;
+        }
+
+        @keyframes drift { 0% { transform: translate(0, 0) rotate(0deg); } 100% { transform: translate(-20%, -20%) rotate(5deg); } }
+
+        /* Paneles Militares de Supervivencia */
+        .rad-panel {
+            background-color: rgba(5, 10, 5, 0.85);
+            backdrop-filter: blur(12px);
+            border: 2px solid #22c55e;
+            box-shadow: inset 0 0 20px rgba(34, 197, 94, 0.1), 0 10px 30px rgba(0,0,0,0.8);
+            position: relative;
+        }
+
+        .rad-btn {
+            background-color: rgba(2, 6, 23, 0.8);
+            border: 2px solid #22c55e;
+            color: #4ade80;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-transform: uppercase;
+        }
+        @media (hover: hover) {
+            .rad-btn:hover:not(:disabled) {
+                background-color: #166534; color: #fff; transform: translateX(8px); box-shadow: -5px 5px 15px rgba(34,197,94,0.3);
+            }
+        }
+        .rad-btn:active:not(:disabled) { transform: scale(0.95); }
+
+        .btn-correct { background-color: #064e3b !important; color: #34d399 !important; border-color: #10b981 !important; box-shadow: 0 0 20px rgba(16,185,129,0.3) !important;}
+        .btn-incorrect { background-color: #4c0519 !important; color: #fb7185 !important; border-color: #e11d48 !important; box-shadow: 0 0 20px rgba(225,29,72,0.3) !important;}
+
+        /* HUD y Animaciones */
+        .anim-pulse-rad { animation: pulseRad 2s infinite; }
+        @keyframes pulseRad { 0%, 100% { filter: drop-shadow(0 0 5px currentColor); } 50% { filter: drop-shadow(0 0 20px currentColor); } }
+
+        .shake-damage { animation: damageShake 0.4s ease-in-out; }
+        @keyframes damageShake {
+            0%, 100% { transform: translate(0, 0); filter: hue-rotate(0deg); }
+            20%, 60% { transform: translate(-15px, 5px) rotate(-2deg); filter: hue-rotate(90deg); }
+            40%, 80% { transform: translate(15px, -5px) rotate(2deg); filter: hue-rotate(-90deg); }
+        }
+
+        /* ====== GRÁFICOS 3D QUÍMICOS ====== */
+        .sphere-3d {
+            box-shadow: inset -5px -5px 15px rgba(0,0,0,0.8), inset 5px 5px 15px rgba(255,255,255,0.3), 0 10px 20px rgba(0,0,0,0.6);
+            position: relative; z-index: 20;
+        }
+        
+        .atom-C { background: radial-gradient(circle at 30% 30%, #475569, #0f172a); border: 2px solid #334155; }
+        .atom-O { background: radial-gradient(circle at 30% 30%, #fb7185, #be123c); border: 2px solid #f43f5e; box-shadow: 0 0 20px rgba(225,29,72,0.5); }
+        .atom-N { background: radial-gradient(circle at 30% 30%, #60a5fa, #1d4ed8); border: 2px solid #3b82f6; box-shadow: 0 0 20px rgba(37,99,235,0.5); }
+        .atom-H { background: radial-gradient(circle at 30% 30%, #f8fafc, #94a3b8); border: 2px solid #cbd5e1; }
+
+        .neon-bond { position: relative; overflow: hidden; }
+        .neon-bond::after {
+            content: ''; position: absolute; top: 0; left: -100%; width: 50%; height: 100%;
+            background: linear-gradient(to right, transparent, rgba(255,255,255,0.8), transparent);
+            animation: energyFlow 1.5s linear infinite;
+        }
+        @keyframes energyFlow { 0% { left: -100%; } 100% { left: 200%; } }
+
+        .anim-float { animation: float 4s ease-in-out infinite; }
+        @keyframes float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-8px); } }
+
+        /* Visor Holográfico */
+        .visual-window {
+            background: repeating-linear-gradient(45deg, rgba(0,0,0,0.8), rgba(0,0,0,0.8) 10px, rgba(10,20,10,0.8) 10px, rgba(10,20,10,0.8) 20px);
+            border: 2px solid #22c55e; box-shadow: inset 0 0 30px #000;
+        }
+        
+        .holo-base {
+            position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%) rotateX(75deg);
+            width: 80%; height: 30px; border-radius: 50%; filter: blur(15px); opacity: 0.4; pointer-events: none;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body>
+    <div class="toxic-bg"></div>
+    <div class="toxic-particles"></div>
+    <div class="crt-scan"></div>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- ICONOS SCI-FI ---
+        const IconHeart = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="#f43f5e" stroke="#f43f5e" strokeWidth="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>;
+        const Biohazard = ({className}) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"></path><path d="M12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"></path><path d="M12 12v6"></path><path d="M12 12 7.5 9"></path><path d="M12 12l4.5-3"></path><path d="M9 16.5 6 18"></path><path d="M15 16.5l3 1.5"></path><path d="M12 5V2"></path></svg>;
+        const Target = ({className}) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>;
+
+        // --- MÓDULOS 3D ATÓMICOS PARA LOS VISUALIZADORES ---
+        const Atom = ({ type, symbol, glowColor, size="w-12 h-12 md:w-16 md:h-16", text="text-xl md:text-2xl" }) => (
+            <div className={`sphere-3d ${size} rounded-full flex items-center justify-center shrink-0 atom-${type}`} style={{boxShadow: glowColor ? `inset -5px -5px 15px rgba(0,0,0,0.8), inset 5px 5px 15px rgba(255,255,255,0.3), 0 0 20px ${glowColor}` : ''}}>
+                <span className={`font-black ${text} text-white drop-shadow-md`}>{symbol}</span>
+            </div>
+        );
+        const Tag = ({ text }) => (
+            <div className="absolute top-full mt-1 flex flex-col items-center z-30">
+                <div className="w-0.5 h-2 bg-slate-500 mb-0.5"></div>
+                <div className="font-mono text-[9px] md:text-[10px] font-black bg-black/90 px-1.5 py-0.5 rounded border border-slate-600 text-slate-300 shadow-lg whitespace-nowrap">{text}</div>
+            </div>
+        );
+        const SingleBond = ({ color = '#64748b' }) => <div className="w-6 md:w-10 h-2 rounded-full neon-bond shrink-0 -mx-2 z-10" style={{backgroundColor: color}}></div>;
+        const DoubleBond = ({ color = '#e11d48' }) => (
+            <div className="flex flex-col gap-1 w-6 md:w-10 shrink-0 -mx-2 z-10">
+                <div className="h-2 w-full rounded-full neon-bond" style={{backgroundColor: color}}></div>
+                <div className="h-2 w-full rounded-full neon-bond" style={{backgroundColor: color}}></div>
+            </div>
+        );
+
+        // --- VISUALIZADORES POR PREGUNTA ---
+        const VisAlcano = () => (
+            <div className="flex items-center anim-float relative z-10">
+                <div className="relative flex flex-col items-center"><Atom type="C" symbol="C"/><Tag text="H₃"/></div>
+                <SingleBond color="#38bdf8" />
+                <div className="relative flex flex-col items-center"><Atom type="C" symbol="C"/><Tag text="H₂"/></div>
+                <SingleBond color="#38bdf8" />
+                <div className="relative flex flex-col items-center"><Atom type="C" symbol="C"/><Tag text="H₂"/></div>
+                <SingleBond color="#38bdf8" />
+                <div className="relative flex flex-col items-center"><Atom type="C" symbol="C"/><Tag text="H₃"/></div>
+            </div>
+        );
+
+        const VisAlqueno = () => (
+            <div className="flex items-center anim-float relative z-10">
+                <div className="relative flex flex-col items-center"><Atom type="C" symbol="C"/><Tag text="H₂"/></div>
+                <DoubleBond color="#e879f9" />
+                <div className="relative flex flex-col items-center"><Atom type="C" symbol="C" glowColor="#e879f9"/><Tag text="H"/></div>
+                <SingleBond />
+                <div className="relative flex flex-col items-center"><Atom type="C" symbol="C"/><Tag text="H₃"/></div>
+            </div>
+        );
+
+        const VisAlcohol = () => (
+            <div className="flex items-center anim-float relative z-10">
+                <div className="relative flex flex-col items-center"><Atom type="C" symbol="C"/><Tag text="H₃"/></div>
+                <SingleBond />
+                <div className="relative flex flex-col items-center"><Atom type="C" symbol="C"/><Tag text="H₂"/></div>
+                <SingleBond color="#10b981" />
+                <div className="relative flex flex-col items-center"><Atom type="O" symbol="O" glowColor="#10b981"/><Tag text="H"/></div>
+            </div>
+        );
+
+        const VisAcido = () => (
+            <div className="flex items-center anim-float relative z-10">
+                <div className="relative flex flex-col items-center"><Atom type="C" symbol="C"/><Tag text="H₃"/></div>
+                <SingleBond color="#f43f5e" />
+                <div className="relative flex flex-col items-center">
+                    <div className="absolute bottom-full mb-1 flex flex-col items-center z-10">
+                        <Atom type="O" symbol="O" glowColor="#f43f5e" />
+                        <div className="flex gap-1 h-8 w-full justify-center shrink-0 mb-1 z-10">
+                            <div className="w-2 h-full rounded-full neon-bond bg-rose-500"></div><div className="w-2 h-full rounded-full neon-bond bg-rose-500"></div>
+                        </div>
+                    </div>
+                    <Atom type="C" symbol="C" glowColor="#f43f5e" />
+                </div>
+                <SingleBond color="#f43f5e" />
+                <div className="relative flex flex-col items-center"><Atom type="O" symbol="O" glowColor="#f43f5e"/><Tag text="H"/></div>
+            </div>
+        );
+
+        const VisEster = () => (
+            <svg viewBox="0 0 100 100" className="w-full h-full text-fuchsia-400 p-4">
+                <circle cx="50" cy="50" r="30" fill="rgba(232,121,249,0.2)" stroke="currentColor" strokeWidth="4" strokeDasharray="5,5" />
+                <text x="50" y="45" fill="#fff" fontSize="10" textAnchor="middle">OLOR A</text>
+                <text x="50" y="60" fill="#fff" fontSize="12" textAnchor="middle" fontWeight="bold">FRUTA</text>
+            </svg>
+        );
+
+        const VisAmina = () => (
+            <svg viewBox="0 0 100 100" className="w-full h-full text-blue-500 p-4 anim-pulse-rad">
+                <circle cx="50" cy="40" r="20" fill="none" stroke="currentColor" strokeWidth="4" />
+                <path d="M35,60 Q50,40 65,60" fill="none" stroke="currentColor" strokeWidth="4" />
+                <text x="50" y="45" fill="#fff" fontSize="14" textAnchor="middle" fontWeight="bold">-NH₂</text>
+                <text x="50" y="85" fill="#fff" fontSize="8" textAnchor="middle">TOXINA BIOLÓGICA</text>
+            </svg>
+        );
+
+        const VisGlucosa = () => (
+            <svg viewBox="0 0 100 100" className="w-full h-full text-emerald-400 p-4">
+                <polygon points="50,15 85,35 85,75 50,95 15,75 15,35" fill="rgba(16,185,129,0.2)" stroke="currentColor" strokeWidth="4" />
+                <text x="50" y="55" fill="#fff" fontSize="12" textAnchor="middle" fontWeight="bold">C₆H₁₂O₆</text>
+            </svg>
+        );
+
+        const VisGlucosidico = () => (
+            <svg viewBox="0 0 100 100" className="w-full h-full text-emerald-500 p-4">
+                <polygon points="30,30 45,40 45,60 30,70 15,60 15,40" fill="none" stroke="currentColor" strokeWidth="2" />
+                <polygon points="70,30 85,40 85,60 70,70 55,60 55,40" fill="none" stroke="currentColor" strokeWidth="2" />
+                <circle cx="50" cy="50" r="8" fill="#f43f5e" className="anim-pulse-rad" />
+                <text x="50" y="53" fill="#fff" fontSize="10" textAnchor="middle">O</text>
+                <path d="M50,60 L50,85" stroke="#38bdf8" strokeWidth="2" strokeDasharray="2,2" />
+                <text x="50" y="95" fill="#38bdf8" fontSize="8" textAnchor="middle">- H₂O</text>
+            </svg>
+        );
+
+        const VisAminoacido = () => (
+            <svg viewBox="0 0 100 100" className="w-full h-full text-indigo-400 p-4">
+                <rect x="25" y="40" width="50" height="20" fill="none" stroke="currentColor" strokeWidth="4" />
+                <text x="10" y="53" fill="#3b82f6" fontSize="10" fontWeight="bold">-NH₂</text>
+                <text x="85" y="53" fill="#f43f5e" fontSize="10" fontWeight="bold">-COOH</text>
+                <text x="50" y="53" fill="#fff" fontSize="8" textAnchor="middle">A.A.</text>
+            </svg>
+        );
+
+        const VisCondensacion = () => (
+            <svg viewBox="0 0 100 100" className="w-full h-full text-cyan-400 p-4">
+                <path d="M30,30 Q50,10 70,30 Q90,50 70,70 Q50,90 30,70 Q10,50 30,30 Z" fill="rgba(6,182,212,0.2)" stroke="currentColor" strokeWidth="4" className="anim-pulse-rad" />
+                <text x="50" y="55" fill="#fff" fontSize="16" textAnchor="middle" fontWeight="bold">H₂O</text>
+            </svg>
+        );
+
+        // NUEVOS VISUALIZADORES (Preguntas 11-15)
+        const VisRamificado = () => (
+            <svg viewBox="0 0 100 100" className="w-full h-full text-emerald-400 p-4 anim-pulse-rad">
+                <circle cx="20" cy="50" r="10" fill="currentColor" />
+                <line x1="30" y1="50" x2="40" y2="50" stroke="currentColor" strokeWidth="4" />
+                <circle cx="50" cy="50" r="10" fill="currentColor" />
+                <line x1="60" y1="50" x2="70" y2="50" stroke="currentColor" strokeWidth="4" />
+                <circle cx="80" cy="50" r="10" fill="currentColor" />
+                <line x1="50" y1="40" x2="50" y2="30" stroke="currentColor" strokeWidth="4" />
+                <circle cx="50" cy="20" r="10" fill="#38bdf8" />
+                <text x="50" y="85" fill="#fff" fontSize="10" textAnchor="middle" fontWeight="bold">RAMIFICACIÓN</text>
+            </svg>
+        );
+
+        const VisAldehido = () => (
+            <svg viewBox="0 0 100 100" className="w-full h-full text-cyan-400 p-4 anim-pulse-rad">
+                <line x1="20" y1="50" x2="50" y2="50" stroke="currentColor" strokeWidth="4" strokeDasharray="4 4"/>
+                <circle cx="60" cy="50" r="10" fill="currentColor" />
+                <line x1="65" y1="42" x2="80" y2="25" stroke="#f43f5e" strokeWidth="4" />
+                <line x1="55" y1="42" x2="70" y2="25" stroke="#f43f5e" strokeWidth="4" />
+                <circle cx="80" cy="20" r="8" fill="#f43f5e" className="anim-pulse-rad" />
+                <text x="50" y="80" fill="#fff" fontSize="12" textAnchor="middle" fontWeight="bold">EXTREMO = O</text>
+            </svg>
+        );
+
+        const VisInsaturado = () => (
+            <svg viewBox="0 0 100 100" className="w-full h-full text-amber-500 p-4 anim-float">
+                <circle cx="30" cy="50" r="10" fill="currentColor" />
+                <line x1="40" y1="42" x2="60" y2="42" stroke="#fff" strokeWidth="4" />
+                <line x1="40" y1="50" x2="60" y2="50" stroke="#fff" strokeWidth="4" />
+                <line x1="40" y1="58" x2="60" y2="58" stroke="#fff" strokeWidth="4" />
+                <circle cx="70" cy="50" r="10" fill="currentColor" />
+                <text x="50" y="80" fill="#fff" fontSize="10" textAnchor="middle" fontWeight="bold">ENLACE MÚLTIPLE</text>
+            </svg>
+        );
+
+        const VisProteinaElemento = () => (
+            <svg viewBox="0 0 100 100" className="w-full h-full text-blue-500 p-4 anim-pulse-rad">
+                <circle cx="50" cy="50" r="30" fill="rgba(59,130,246,0.2)" stroke="currentColor" strokeWidth="4" />
+                <text x="50" y="60" fill="#fff" fontSize="30" textAnchor="middle" fontWeight="bold">N</text>
+                <text x="50" y="85" fill="#fff" fontSize="8" textAnchor="middle">GRUPO AMINO</text>
+            </svg>
+        );
+
+        const VisLipido = () => (
+            <svg viewBox="0 0 100 100" className="w-full h-full text-yellow-400 p-4 anim-pulse-rad">
+                <polyline points="10,50 25,30 40,50 55,30 70,50 85,30" fill="none" stroke="currentColor" strokeWidth="6" strokeLinejoin="round" />
+                <text x="50" y="80" fill="#fff" fontSize="10" textAnchor="middle">RESERVA A LARGO PLAZO</text>
+            </svg>
+        );
+
+
+        // --- DATA: Sobrevivientes y Lore ---
+        const PERSONAJES = {
+            samantha: { nombre: "Cmdte. Samantha", rol: "Líder Orbital", color: "text-cyan-400", bg: "bg-cyan-950/80", border: "border-cyan-500", icon: "👩‍🚀" },
+            angello:  { nombre: "Ing. Angello", rol: "Mecánico", color: "text-orange-400", bg: "bg-orange-950/80", border: "border-orange-500", icon: "👨‍🔧" },
+            jesus:    { nombre: "Sup. Jesús", rol: "Químico de Base", color: "text-yellow-400", bg: "bg-yellow-950/80", border: "border-yellow-500", icon: "☢️" },
+            vania:    { nombre: "Dra. Vania", rol: "Botánica/Médica", color: "text-emerald-400", bg: "bg-emerald-950/80", border: "border-emerald-500", icon: "👩‍🔬" },
+            abril:    { nombre: "Piloto Abril", rol: "Navegación", color: "text-fuchsia-400", bg: "bg-fuchsia-950/80", border: "border-fuchsia-500", icon: "👩‍✈️" }
+        };
+
+        const MISSION_DATA = [
+            {
+                personaje: "jesus", Visual: VisAlcano, color: "#38bdf8",
+                situation: "Jesús intercepta la comunicación desde un búnker. 'El combustible de la nave está contaminado. Necesitamos refinar un hidrocarburo básico y saturado para los generadores.'",
+                question: "¿Cuál es la fórmula general matemática que siguen todos los Alcanos?",
+                options: [
+                    { text: "A) CₙH₂ₙ", isCorrect: false, rationale: "Esa es la fórmula de los alquenos (tienen exactamente el doble de hidrógenos)." },
+                    { text: "B) CₙH₂ₙ₊₂", isCorrect: true, rationale: "¡Generadores encendidos! Los alcanos siempre tienen el doble de hidrógenos, más dos extra en las orillas." },
+                    { text: "C) CₙH₂ₙ₋₂", isCorrect: false, rationale: "Esa fórmula pertenece a los alquinos (enlaces triples)." }
+                ]
+            },
+            {
+                personaje: "samantha", Visual: VisAlqueno, color: "#e879f9",
+                situation: "Samantha escanea el aire exterior de la Tierra. Detecta un gas tóxico insaturado. La lectura química muestra una cadena de carbonos con UN ENLACE DOBLE.",
+                question: "¿Qué sufijo IUPAC debemos asignar a este compuesto para neutralizarlo en la computadora?",
+                options: [
+                    { text: "A) -ano", isCorrect: false, rationale: "La terminación '-ano' indica enlaces simples únicamente." },
+                    { text: "B) -ino", isCorrect: false, rationale: "La terminación '-ino' es para enlaces triples." },
+                    { text: "C) -eno", isCorrect: true, rationale: "¡Toxina clasificada! El sufijo '-eno' delata la presencia de enlaces dobles en la molécula." }
+                ]
+            },
+            {
+                personaje: "angello", Visual: VisAlcohol, color: "#10b981",
+                situation: "Angello necesita desinfectar los trajes espaciales expuestos a la radiación. Busca en el botiquín un compuesto que contenga el grupo funcional Hidroxilo (-OH).",
+                question: "¿A qué familia orgánica pertenece el desinfectante que encontró Angello?",
+                options: [
+                    { text: "A) Cetonas", isCorrect: false, rationale: "Las cetonas tienen el grupo -CO- en el centro de la molécula." },
+                    { text: "B) Alcoholes", isCorrect: true, rationale: "¡Trajes purificados! El grupo -OH caracteriza a los alcoholes (como el Etanol)." },
+                    { text: "C) Aldehídos", isCorrect: false, rationale: "Los aldehídos tienen el grupo -CHO en las orillas. (Se usa para formol)." }
+                ]
+            },
+            {
+                personaje: "vania", Visual: VisAcido, color: "#f43f5e",
+                situation: "Vania debe disolver las rocas radiactivas que bloquean la puerta del búnker. Le pide a Jesús el compuesto con el grupo funcional de MAYOR jerarquía: el Carboxilo (-COOH).",
+                question: "¿Qué familia orgánica posee el poderoso grupo funcional -COOH?",
+                options: [
+                    { text: "A) Éteres", isCorrect: false, rationale: "Los éteres solo tienen un Oxígeno (-O-) sirviendo de puente entre dos carbonos." },
+                    { text: "B) Ésteres", isCorrect: false, rationale: "Los ésteres tienen la forma -COO- en medio de la cadena (derivados de ácidos)." },
+                    { text: "C) Ácidos Carboxílicos", isCorrect: true, rationale: "¡Puerta despejada! El grupo -COOH es la marca de los ácidos orgánicos (como el vinagre)." }
+                ]
+            },
+            {
+                personaje: "abril", Visual: VisEster, color: "#ec4899",
+                situation: "Abril lidera la expedición terrestre y detecta un olor engañoso a plátano y piña dulce. Jesús le advierte: '¡Es una trampa química del yermo!'.",
+                question: "¿Qué grupo funcional sintético engañó a Abril produciendo aromas y sabores frutales?",
+                options: [
+                    { text: "A) Aminas", isCorrect: false, rationale: "¡Todo lo contrario! Las aminas huelen a pescado descompuesto." },
+                    { text: "B) Ésteres", isCorrect: true, rationale: "¡Trampa evadida! Los ésteres (-COO-) son los responsables del 'perfume de frutas'." },
+                    { text: "C) Cetonas", isCorrect: false, rationale: "Huelen a solvente industrial (como la acetona para despintar uñas)." }
+                ]
+            },
+            {
+                personaje: "jesus", Visual: VisAmina, color: "#eab308",
+                situation: "Analizando la última reserva de agua del búnker, Jesús nota un olor fétido insoportable, similar al pescado en putrefacción.",
+                question: "¿Qué familia orgánica a base de Nitrógeno es la causante de esta contaminación?",
+                options: [
+                    { text: "A) Aminas (-NH₂)", isCorrect: true, rationale: "¡Agua aislada! El nitrógeno en el grupo amino provoca esos olores característicos de descomposición." },
+                    { text: "B) Amidas (-CONH₂)", isCorrect: false, rationale: "Las amidas sí tienen nitrógeno, pero el olor a pescado es la firma clásica de las aminas simples." },
+                    { text: "C) Éteres (-O-)", isCorrect: false, rationale: "Los éteres no tienen nitrógeno, solo carbono, hidrógeno y oxígeno." }
+                ]
+            },
+            {
+                personaje: "samantha", Visual: VisGlucosa, color: "#10b981",
+                situation: "La tripulación está perdiendo fuerza. Samantha ordena sintetizar un carbohidrato simple (monosacárido) para proveer energía inmediata al cerebro de todos.",
+                question: "¿Cuál es la fórmula molecular universal de la Glucosa que deben fabricar?",
+                options: [
+                    { text: "A) C₅H₁₀O₅", isCorrect: false, rationale: "Esa es la ribosa, un azúcar de 5 carbonos. El cuerpo necesita la versión de 6." },
+                    { text: "B) C₆H₁₂O₆", isCorrect: true, rationale: "¡Energía restaurada! Esa es la fórmula química exacta de la glucosa, el combustible primario." },
+                    { text: "C) C₁₂H₂₂O₁₁", isCorrect: false, rationale: "Esa es la fórmula de la sacarosa (unión de dos azúcares), tarda más en romperse." }
+                ]
+            },
+            {
+                personaje: "vania", Visual: VisGlucosidico, color: "#10b981",
+                situation: "Para guardar provisiones a largo plazo, Vania decide unir moléculas de glucosa formando almidón. Debe enlazarlas químicamente.",
+                question: "¿Qué nombre recibe el enlace que une a dos monosacáridos (azúcares)?",
+                options: [
+                    { text: "A) Enlace Peptídico", isCorrect: false, rationale: "Ese enlace es exclusivo para unir aminoácidos y crear proteínas." },
+                    { text: "B) Enlace Iónico", isCorrect: false, rationale: "Es un enlace inorgánico entre metales y no metales (ej. hacer sal)." },
+                    { text: "C) Enlace O-Glucosídico", isCorrect: true, rationale: "¡Raciones creadas! Los azúcares se abrazan mediante este puente de oxígeno." }
+                ]
+            },
+            {
+                personaje: "angello", Visual: VisAminoacido, color: "#3b82f6",
+                situation: "Angello sufre daños musculares. Jesús prepara la bio-impresora para ensamblar bloques de construcción muscular.",
+                question: "¿Cómo se llama la unidad básica de las proteínas, que posee un grupo amino y un grupo carboxilo?",
+                options: [
+                    { text: "A) Monosacárido", isCorrect: false, rationale: "Esa es la unidad base de los azúcares, sirven para energía, no para músculo." },
+                    { text: "B) Aminoácido", isCorrect: true, rationale: "¡Músculo reconstruido! Su nombre lo delata: tiene grupo AMINO y grupo ÁCIDO carboxílico." },
+                    { text: "C) Nucleótido", isCorrect: false, rationale: "Esos son los ladrillos del ADN, no de las proteínas musculares." }
+                ]
+            },
+            {
+                personaje: "abril", Visual: VisCondensacion, color: "#0ea5e9",
+                situation: "Abril ejecuta la síntesis final. REGLA EXANI: Para unir biológicamente azúcares o aminoácidos, las moléculas deben 'exprimirse' para enlazarse.",
+                question: "¿Qué sustancia debe 'llorar' o liberar la reacción de condensación para formar el enlace?",
+                options: [
+                    { text: "A) Dióxido de Carbono (CO₂)", isCorrect: false, rationale: "El CO₂ se libera al respirar o quemar algo, no al pegar bloques biológicos." },
+                    { text: "B) Una molécula de Agua (H₂O)", isCorrect: true, rationale: "¡SÍNTESIS PERFECTA! La reacción de condensación SIEMPRE libera una gota de agua al formarse el puente biológico." },
+                    { text: "C) Gas Oxígeno (O₂)", isCorrect: false, rationale: "Se libera agua completa (un OH de un lado y un H del otro)." }
+                ]
+            },
+            // NUEVAS PREGUNTAS TIPO EXANI-II
+            {
+                personaje: "samantha", Visual: VisRamificado, color: "#10b981", // Emerald
+                situation: "Samantha encuentra un hidrocarburo ramificado en el almacén de combustible. Para ingresarlo al sistema, debe asignarle su nombre oficial IUPAC.",
+                question: "Para nombrar este hidrocarburo según la IUPAC, ¿cuál es el primer paso indispensable?",
+                options: [
+                    { text: "A) Contar todos los carbonos en total.", isCorrect: false, rationale: "¡Error! Contar el total es útil para la fórmula molecular, pero para nombrar, primero necesitas la 'raíz'." },
+                    { text: "B) Identificar la cadena continua más larga.", isCorrect: true, rationale: "¡Protocolo correcto! La cadena principal más larga da el prefijo base (ej. Butano), y lo demás son 'adornos' (radicales)." },
+                    { text: "C) Buscar el radical metil más cercano.", isCorrect: false, rationale: "Buscar radicales es el segundo paso. Primero siempre necesitas la cadena principal." }
+                ]
+            },
+            {
+                personaje: "angello", Visual: VisAldehido, color: "#38bdf8", // Cyan
+                situation: "Angello examina un líquido conservador. El escáner detecta un grupo Carbonilo (-C=O) ubicado estrictamente en la ORILLA (extremo) de la cadena de carbonos.",
+                question: "¿A qué familia de compuestos pertenece si el oxígeno con doble enlace está en el extremo?",
+                options: [
+                    { text: "A) Cetona", isCorrect: false, rationale: "Las cetonas tienen el grupo -CO- ATRAPADO en el medio de la cadena, nunca en la orilla." },
+                    { text: "B) Aldehído", isCorrect: true, rationale: "¡Líquido identificado! Los aldehídos (como el formol) siempre tienen su grupo funcional en el extremo (-CHO)." },
+                    { text: "C) Alcohol", isCorrect: false, rationale: "Los alcoholes tienen un grupo hidroxilo (-OH), no un doble enlace directo con oxígeno (=O)." }
+                ]
+            },
+            {
+                personaje: "vania", Visual: VisInsaturado, color: "#f59e0b", // Amber
+                situation: "Vania analiza un compuesto gaseoso inestable. Nota que entre dos de sus carbonos hay un enlace triple (≡), lo que significa que le faltan hidrógenos para estar lleno.",
+                question: "Si un hidrocarburo presenta al menos un enlace doble o triple, ¿cómo se le clasifica químicamente?",
+                options: [
+                    { text: "A) Saturado", isCorrect: false, rationale: "Los saturados son los Alcanos, que solo tienen enlaces simples y están 'a reventar' de hidrógenos." },
+                    { text: "B) Insaturado", isCorrect: true, rationale: "¡Compuesto aislado! Al tener dobles o triples enlaces, no está 'lleno' de hidrógenos, por lo que es insaturado (Alquenos y Alquinos)." },
+                    { text: "C) Aromático", isCorrect: false, rationale: "Los aromáticos deben formar un anillo cíclico hexagonal con enlaces dobles alternados (como el Benceno)." }
+                ]
+            },
+            {
+                personaje: "jesus", Visual: VisProteinaElemento, color: "#3b82f6", // Blue
+                situation: "Jesús purifica la ración de aminoácidos para la tripulación. Necesita verificar que la estructura molecular sea la correcta comparada con los simples azúcares.",
+                question: "A diferencia de los carbohidratos (C, H, O), ¿qué elemento químico es EXCLUSIVO y fundamental en los aminoácidos y proteínas?",
+                options: [
+                    { text: "A) Fósforo (P)", isCorrect: false, rationale: "El fósforo es clave en el ADN y membranas, pero no es la marca distintiva básica de todo aminoácido." },
+                    { text: "B) Nitrógeno (N)", isCorrect: true, rationale: "¡Ración aprobada! Todas las proteínas y aminoácidos contienen un grupo AMINO (-NH₂), por lo que el Nitrógeno es su firma." },
+                    { text: "C) Calcio (Ca)", isCorrect: false, rationale: "El calcio es un mineral esencial, pero no forma parte de la estructura orgánica base de los aminoácidos." }
+                ]
+            },
+            {
+                personaje: "abril", Visual: VisLipido, color: "#facc15", // Yellow
+                situation: "Abril revisa las reservas de hibernación de la nave. Necesitan ingerir una macromolécula que funcione como reserva de energía a LARGO PLAZO y aislante térmico.",
+                question: "¿Qué macromolécula orgánica cumple la función de ser la principal reserva de energía a largo plazo?",
+                options: [
+                    { text: "A) Carbohidratos", isCorrect: false, rationale: "Los carbohidratos (glúcidos) son gasolina RÁPIDA, para energía inmediata, no a largo plazo." },
+                    { text: "B) Proteínas", isCorrect: false, rationale: "Las proteínas tienen una función principalmente estructural (músculos) y enzimática." },
+                    { text: "C) Lípidos", isCorrect: true, rationale: "¡Reserva confirmada! Los lípidos (grasas) son la batería a largo plazo del cuerpo y forman las membranas celulares." }
+                ]
+            }
+        ];
+
+        function App() {
+            const [gameState, setGameState] = useState('start'); 
+            const [currentQ, setCurrentQ] = useState(0);
+            const [score, setScore] = useState(0);
+            const [lives, setLives] = useState(3);
+            const [selectedOpt, setSelectedOpt] = useState(null);
+            const [showFeedback, setShowFeedback] = useState(false);
+            
+            const [isErrorShake, setIsErrorShake] = useState(false);
+            
+            // Duolingo Review Mode
+            const [errorQueue, setErrorQueue] = useState([]);
+            const [isReviewMode, setIsReviewMode] = useState(false);
+
+            const handleStart = () => {
+                setGameState('playing');
+                setCurrentQ(0); setScore(0); setLives(3);
+                setShowFeedback(false); setSelectedOpt(null);
+                setErrorQueue([]); setIsReviewMode(false);
+            };
+
+            const handleOption = (index, isCorrect) => {
+                if (showFeedback) return;
+                
+                setSelectedOpt(index);
+                setShowFeedback(true);
+                
+                if (isCorrect) {
+                    if (!isReviewMode) setScore(s => s + 10);
+                } else {
+                    setLives(l => l - 1);
+                    setIsErrorShake(true);
+                    setTimeout(() => setIsErrorShake(false), 500);
+                }
+            };
+
+            const handleNext = () => {
+                const activeIndex = isReviewMode ? errorQueue[0] : currentQ;
+                const isCorrect = MISSION_DATA[activeIndex].options[selectedOpt].isCorrect;
+
+                // Limpiar feedback de inmediato
+                setShowFeedback(false);
+                setSelectedOpt(null);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+
+                if (isReviewMode) {
+                    if (isCorrect) {
+                        const newQ = [...errorQueue];
+                        newQ.shift();
+                        if (newQ.length === 0) {
+                            setGameState('gameover');
+                        } else {
+                            setErrorQueue(newQ);
+                        }
+                    } else {
+                        if (lives <= 0) {
+                            setGameState('gameover');
+                            return;
+                        }
+                        const newQ = [...errorQueue];
+                        const missed = newQ.shift();
+                        newQ.push(missed);
+                        setErrorQueue(newQ);
+                    }
+                } else {
+                    const isLastQuestion = currentQ + 1 >= MISSION_DATA.length;
+                    
+                    if (isCorrect) {
+                        if (isLastQuestion) {
+                            if (errorQueue.length > 0) setGameState('review_intro');
+                            else setGameState('gameover');
+                        } else {
+                            setCurrentQ(q => q + 1);
+                        }
+                    } else {
+                        if (lives <= 0) {
+                            setGameState('gameover');
+                            return;
+                        }
+                        setErrorQueue(prev => [...prev, currentQ]);
+                        if (isLastQuestion) {
+                            setGameState('review_intro');
+                        } else {
+                            setCurrentQ(q => q + 1);
+                        }
+                    }
+                }
+            };
+
+            if (gameState === 'start') {
+                return (
+                    <div className="relative z-10 flex flex-col items-center justify-center min-h-screen p-4">
+                        <div className="rad-panel p-6 md:p-12 max-w-3xl w-full text-center flex flex-col items-center rounded-3xl">
+                            <Biohazard className="w-20 h-20 text-green-500 mb-6 anim-pulse-rad" />
+                            <h2 className="text-emerald-500 font-orbitron text-[10px] md:text-xs tracking-[0.3em] mb-4">AÑO 2077 // SISTEMA EXANI-II</h2>
+                            <h1 className="font-orbitron font-black text-4xl md:text-6xl text-white mb-6 leading-tight drop-shadow-[0_0_15px_rgba(74,222,128,0.8)]">
+                                TIERRA <span className="text-emerald-500">CERO</span>
+                            </h1>
+                            <div className="text-slate-300 text-xs md:text-sm leading-relaxed mb-8 max-w-xl font-sans text-left space-y-4 border-l-4 border-emerald-500 pl-4">
+                                <p>La nave Odisea ha aterrizado. Pero la Tierra está en ruinas tras una catástrofe radiactiva.</p>
+                                <p>Desde un búnker, reciben una transmisión: es <b>Jesús</b>, el antiguo controlador de misión. Él guiará a la tripulación para purificar el yermo usando <b>Química Orgánica y Bioquímica</b>.</p>
+                            </div>
+                            
+                            <div className="flex flex-wrap gap-3 justify-center mb-10">
+                                {Object.values(PERSONAJES).map((a, i) => (
+                                    <div key={i} className={`w-12 h-12 flex items-center justify-center text-xl md:text-2xl border-2 rounded-xl shadow-[0_0_10px_currentColor] ${a.border} ${a.bg} ${a.color}`} title={a.nombre}>
+                                        {a.icon}
+                                    </div>
+                                ))}
+                            </div>
+
+                            <button onClick={handleStart} className="rad-btn font-orbitron font-bold tracking-widest text-sm md:text-lg py-4 px-8 w-full max-w-sm rounded-xl">
+                                INICIAR SUPERVIVENCIA
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (gameState === 'review_intro') {
+                return (
+                    <div className="relative z-10 flex flex-col items-center justify-center min-h-screen p-4">
+                        <div className="rad-panel p-8 md:p-12 max-w-2xl w-full text-center border-amber-500 shadow-[0_0_30px_rgba(245,158,11,0.3)] rounded-3xl">
+                            <h1 className="font-orbitron font-black text-2xl md:text-4xl mb-6 text-amber-500">SÍNTESIS INCOMPLETA</h1>
+                            <p className="text-slate-300 text-sm md:text-base mb-8 font-sans">
+                                Jesús reporta fallas en los protocolos químicos. Para que la Tierra Cero sea habitable, debemos corregir los <b>{errorQueue.length} errores</b> cometidos en el simulador.
+                            </p>
+                            <button onClick={() => { setGameState('playing'); setIsReviewMode(true); }} className="rad-btn font-orbitron font-bold tracking-widest py-4 px-8 w-full max-w-sm border-amber-500 text-amber-400 hover:bg-amber-500 hover:text-black shadow-[3px_3px_0px_#b45309] rounded-xl">
+                                INICIAR DEPURACIÓN
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (gameState === 'gameover') {
+                const isWin = score >= 0 && lives > 0 && errorQueue.length === 0;
+                return (
+                    <div className="relative z-10 flex flex-col items-center justify-center min-h-screen p-4">
+                        <div className="rad-panel p-8 md:p-12 max-w-2xl w-full text-center rounded-3xl">
+                            <Biohazard className={`w-24 h-24 mx-auto mb-6 anim-pulse-rad ${isWin ? 'text-emerald-400' : 'text-rose-500'}`} />
+                            <h1 className={`font-orbitron font-black text-2xl md:text-5xl mb-6 ${isWin ? 'text-emerald-400' : 'text-rose-500'}`}>
+                                {isWin ? "HUMANIDAD SALVADA" : "RADIACIÓN LETAL"}
+                            </h1>
+                            <p className="text-slate-300 text-sm md:text-base mb-8 font-sans">
+                                {isWin ? "Has dominado la Química Orgánica. Jesús y la tripulación lograron purificar el agua y reconstruir el tejido biológico. ¡Estás listo para el EXANI-II!" 
+                                       : "Tus defensas colapsaron. Un error de síntesis contaminó los suministros. Repasa la teoría y vuelve a intentarlo."}
+                            </p>
+                            <div className="text-2xl md:text-3xl font-orbitron font-bold text-emerald-500 mb-10">
+                                SCORE: {score} / {MISSION_DATA.length * 10}
+                            </div>
+                            <button onClick={handleStart} className="rad-btn font-orbitron font-bold tracking-widest py-4 px-8 w-full max-w-sm rounded-xl">
+                                {isWin ? "NUEVA PARTIDA" : "REINTENTAR"}
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            const activeIndex = isReviewMode ? errorQueue[0] : currentQ;
+            const current = MISSION_DATA[activeIndex];
+            const pInfo = PERSONAJES[current.personaje];
+            const VisualComponent = current.Visual;
+
+            return (
+                <div className={`relative z-10 flex flex-col items-center min-h-screen p-4 pt-6 md:p-8 ${isErrorShake ? 'shake-damage' : ''}`}>
+                    
+                    {/* HUD Superior */}
+                    <div className="w-full max-w-5xl flex justify-between items-center mb-6 font-orbitron font-bold text-[10px] md:text-xs border-b-2 border-emerald-900 pb-4">
+                        <div className="flex items-center gap-2 text-emerald-500">
+                            SCORE <span className="text-white">{score.toString().padStart(3, '0')}</span>
+                        </div>
+                        <div className={`text-slate-400 tracking-widest ${isReviewMode ? 'text-amber-500' : ''}`}>
+                            {isReviewMode ? `REVISIÓN: ${errorQueue.length} PENDIENTES` : `ZONA ${currentQ + 1}/${MISSION_DATA.length}`}
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                            {Array.from({length: 3}).map((_, i) => (
+                                <div key={i} className={i < lives ? "opacity-100" : "opacity-30 grayscale"}><IconHeart /></div>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="rad-panel rounded-3xl w-full max-w-5xl p-6 md:p-8 flex flex-col lg:flex-row gap-8">
+                        
+                        {/* Panel Izquierdo: Visual 3D y Lore */}
+                        <div className="w-full lg:w-5/12 flex flex-col gap-4">
+                            
+                            <div className={`p-4 flex items-center gap-4 border-l-4 rounded-r-xl ${pInfo.bg} ${pInfo.border}`}>
+                                <div className="text-3xl md:text-4xl bg-black p-2 border border-current shadow-[0_0_15px_currentColor] rounded-xl">{pInfo.icon}</div>
+                                <div>
+                                    <div className={`font-orbitron font-bold text-xs md:text-sm ${pInfo.color} mb-1`}>{pInfo.nombre}</div>
+                                    <div className="text-[10px] text-slate-400 font-sans tracking-widest uppercase">{pInfo.rol}</div>
+                                </div>
+                            </div>
+                            
+                            {/* Visual Window (Gráficos 3D Químicos) */}
+                            <div className="visual-window h-48 md:h-64 flex items-center justify-center relative rounded-2xl overflow-hidden">
+                                <div className="holo-base" style={{backgroundColor: current.color}}></div>
+                                <VisualComponent />
+                                <div className="absolute top-3 right-3 text-[8px] font-orbitron text-emerald-600 opacity-60">ANALYZER V1.0</div>
+                            </div>
+
+                            <div className="bg-black/60 p-5 border border-emerald-900/50 text-xs md:text-sm text-slate-300 font-sans leading-relaxed shadow-inner rounded-xl">
+                                {current.situation}
+                            </div>
+                        </div>
+
+                        {/* Panel Derecho: Preguntas y Opciones */}
+                        <div className="w-full lg:w-7/12 flex flex-col justify-between">
+                            
+                            <div className={`bg-black/40 border-l-4 p-5 mb-6 shadow-sm rounded-r-xl ${isReviewMode ? 'border-amber-500' : 'border-emerald-600'}`}>
+                                <h2 className="text-sm md:text-base font-bold text-emerald-100 font-sans leading-relaxed">
+                                    {current.question}
+                                </h2>
+                            </div>
+
+                            <div className="space-y-3 flex-grow flex flex-col justify-center">
+                                {current.options.map((opt, i) => {
+                                    let btnClass = "rad-btn";
+                                    if (showFeedback) {
+                                        if (opt.isCorrect) btnClass += " btn-correct pointer-events-none";
+                                        else if (i === selectedOpt) btnClass += " btn-incorrect pointer-events-none";
+                                        else btnClass += " opacity-30 grayscale pointer-events-none border-slate-700 text-slate-500 shadow-none";
+                                    }
+
+                                    return (
+                                        <button 
+                                            key={i}
+                                            onClick={() => handleOption(i, opt.isCorrect)}
+                                            className={`w-full text-left p-4 md:p-5 font-sans font-bold text-xs md:text-sm flex items-start gap-3 rounded-xl ${btnClass}`}
+                                            disabled={showFeedback}
+                                        >
+                                            <Target className="w-5 h-5 flex-shrink-0 opacity-60 mt-0.5" />
+                                            <span className="leading-relaxed">{opt.text}</span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
+                            {/* Feedback Modal */}
+                            {showFeedback && (
+                                <div className={`mt-4 p-5 border-2 rounded-xl flex flex-col md:flex-row items-center justify-between gap-4 animate-in zoom-in duration-300 ${current.options[selectedOpt].isCorrect ? 'bg-emerald-950/90 border-emerald-500 text-emerald-100' : 'bg-rose-950/90 border-rose-500 text-rose-100'}`}>
+                                    <div className="font-sans text-xs md:text-sm">
+                                        <b className="uppercase block mb-1 font-orbitron font-bold tracking-widest text-[10px]">{current.options[selectedOpt].isCorrect ? '¡PURIFICACIÓN CORRECTA!' : '¡ERROR TÓXICO (-1 VIDA)!'}</b>
+                                        <span className="opacity-90">{current.options[selectedOpt].rationale}</span>
+                                    </div>
+                                    <button onClick={handleNext} className="rad-btn font-orbitron font-bold text-[10px] py-3 px-5 whitespace-nowrap shrink-0 rounded-lg">
+                                        {lives === 0 ? "RESULTADO" : "SIGUIENTE >"}
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
